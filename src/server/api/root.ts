@@ -1,7 +1,4 @@
 import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
-import { epochRouter } from "./routers/epoch";
-import { experienceRouter } from "./routers/experience";
-import { extendedAnalysisRouter } from "./routers/extendedAnalysis";
 import { userRouter } from "./routers/user";
 import { suiteRouter } from "./routers/suite";
 import { getRouter } from "./routers/get";
@@ -15,11 +12,8 @@ import { createRouter } from "./routers/create";
  * All routers added in /api/routers should be manually added here.
  */
 export const appRouter = createTRPCRouter({
-    epoch: epochRouter,
     user: userRouter,
-    experience: experienceRouter,
     suite: suiteRouter,
-    extendedAnalysis: extendedAnalysisRouter,
 
     get: getRouter,
     delete: deleteRouter,

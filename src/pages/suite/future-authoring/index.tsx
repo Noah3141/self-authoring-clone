@@ -21,7 +21,7 @@ const FutureAuthoringPage = () => {
                     <h1>Future Authoring</h1>
 
                     <p>
-                        {`Click Open Exercise below to get started with your Past
+                        {`Click Open Exercise below to get started with your Future
                         Authoring exercise. You may work on it for as long as
                         you wish and exit at any time. Remember to save the page
                         you are working on before exiting. When you are ready to
@@ -33,7 +33,7 @@ const FutureAuthoringPage = () => {
 
                     <p>
                         {`You can delete all the text/information that you've
-                        already entered for this exercise, by clicking here.`}
+                        already entered for this exercise from the sidebar menu.`}
                     </p>
 
                     <Link

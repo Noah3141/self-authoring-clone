@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
+import { assertOwnsEpoch } from "~/server/api/ownership";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
 
 export const createRouter = createTRPCRouter({
@@ -24,12 +25,21 @@ export const createRouter = createTRPCRouter({
         push: protectedProcedure
             .input(z.object({ epochId: z.string() }))
             .mutation(async ({ ctx, input }) => {
+                await assertOwnsEpoch(
+                    ctx.db,
+                    input.epochId,
+                    ctx.session.user.id,
+                );
+
                 const lastExperience = await ctx.db.experience.findFirst({
-                    where: { userId: ctx.session.user.id },
+                    where: {
+                        userId: ctx.session.user.id,
+                        epochId: input.epochId,
+                    },
                     orderBy: { order: "desc" },
                 });
 
-                if (lastExperience?.order === 8) {
+                if ((lastExperience?.order ?? 0) >= 8) {
                     throw new TRPCError({
                         code: "BAD_REQUEST",
                         message:

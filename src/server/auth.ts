@@ -7,8 +7,12 @@ import {
 } from "next-auth";
 import { type Adapter } from "next-auth/adapters";
 import CredentialsProvider from "next-auth/providers/credentials";
-import crypto from "crypto";
 import { db } from "~/server/db";
+import {
+    hashPassword,
+    isLegacyHash,
+    verifyPassword,
+} from "~/server/password";
 import type { User } from "@prisma/client";
 import type { UserRole } from "~/types/enums";
 import type { DefaultJWT } from "next-auth/jwt";
@@ -99,23 +103,27 @@ export const authOptions: NextAuthOptions = {
                     throw new Error("No credentials provided");
                 }
 
-                const encryptedPassword = crypto
-                    .createHash("sha256")
-                    .update(credentials.password, "utf8")
-                    .digest("base64");
-
                 const user = await db.user.findUnique({
                     where: {
                         email: credentials.email.toLowerCase(),
                     },
                 });
 
-                if (!user) {
-                    throw new Error("No user found!");
+                // One message for both cases, so sign-in doesn't reveal who has an account
+                if (
+                    !user ||
+                    !(await verifyPassword(credentials.password, user.password))
+                ) {
+                    throw new Error("Invalid email or password!");
                 }
 
-                if (user.password !== encryptedPassword) {
-                    throw new Error("Invalid credentials!");
+                if (isLegacyHash(user.password)) {
+                    await db.user.update({
+                        where: { id: user.id },
+                        data: {
+                            password: await hashPassword(credentials.password),
+                        },
+                    });
                 }
 
                 return user;

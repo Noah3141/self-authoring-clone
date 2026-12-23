@@ -36,7 +36,9 @@ export const getRouter = createTRPCRouter({
     },
     users: {
         all: adminProcedure.query(async ({ ctx }) => {
-            return await ctx.db.user.findMany({ include: { sessions: true } });
+            return await ctx.db.user.findMany({
+                select: { id: true, email: true, role: true },
+            });
         }),
     },
 
@@ -55,7 +57,7 @@ export const getRouter = createTRPCRouter({
                 .input(z.object({ epochId: z.string() }))
                 .query(async ({ ctx, input }) => {
                     const epoch = await ctx.db.epoch.findUnique({
-                        where: { id: input.epochId },
+                        where: { id: input.epochId, userId: ctx.session.user.id },
                     });
 
                     if (!epoch) {
@@ -81,7 +83,7 @@ export const getRouter = createTRPCRouter({
                         throw new TRPCError({ code: "NOT_FOUND" });
                     }
 
-                    const previousEpoch = await ctx.db.epoch.findUnique({
+                    const previousEpoch = await ctx.db.epoch.findFirst({
                         where: {
                             order: epoch.order - 1,
                             userId: ctx.session.user.id,
@@ -92,7 +94,7 @@ export const getRouter = createTRPCRouter({
                         throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
                     }
 
-                    const nextEpoch = await ctx.db.epoch.findUnique({
+                    const nextEpoch = await ctx.db.epoch.findFirst({
                         where: {
                             order: epoch.order + 1,
                             userId: ctx.session.user.id,
@@ -395,34 +397,29 @@ export const getRouter = createTRPCRouter({
                                 { experience: { order: "desc" } },
                             ],
                             where: {
-                                OR: [
-                                    {
-                                        // Whose experience is previous within the same epoch
-                                        experience: {
-                                            epoch: {
-                                                order: extendedAnalysis
-                                                    .experience.epoch.order, // WITHIN THE SAME EPOCH
-                                            },
-                                            order:
+                                userId: ctx.session.user.id,
+                                selected: true,
+                                experience: {
+                                    OR: [
+                                        {
+                                            epochId:
                                                 extendedAnalysis.experience
-                                                    .order - 1, // NEXT IN ORDER
-                                        },
-                                        userId: ctx.session.user.id,
-                                        selected: true,
-                                    },
-                                    {
-                                        // Whose experience is heighest in the next epoch
-                                        experience: {
-                                            epoch: {
-                                                order:
-                                                    extendedAnalysis.experience
-                                                        .epoch.order - 1,
+                                                    .epochId,
+                                            order: {
+                                                lt: extendedAnalysis.experience
+                                                    .order,
                                             },
                                         },
-                                        userId: ctx.session.user.id,
-                                        selected: true,
-                                    },
-                                ],
+                                        {
+                                            epoch: {
+                                                order: {
+                                                    lt: extendedAnalysis
+                                                        .experience.epoch.order,
+                                                },
+                                            },
+                                        },
+                                    ],
+                                },
                             },
                         });
 
@@ -433,34 +430,29 @@ export const getRouter = createTRPCRouter({
                                 { experience: { order: "asc" } },
                             ],
                             where: {
-                                OR: [
-                                    {
-                                        // Whose experience is next within the same epoch
-                                        experience: {
-                                            epoch: {
-                                                order: extendedAnalysis
-                                                    .experience.epoch.order, // WITHIN THE SAME EPOCH
-                                            },
-                                            order:
+                                userId: ctx.session.user.id,
+                                selected: true,
+                                experience: {
+                                    OR: [
+                                        {
+                                            epochId:
                                                 extendedAnalysis.experience
-                                                    .order + 1, // NEXT IN ORDER
-                                        },
-                                        userId: ctx.session.user.id,
-                                        selected: true,
-                                    },
-                                    {
-                                        // Whose experience is lowest in the next epoch
-                                        experience: {
-                                            epoch: {
-                                                order:
-                                                    extendedAnalysis.experience
-                                                        .epoch.order + 1,
+                                                    .epochId,
+                                            order: {
+                                                gt: extendedAnalysis.experience
+                                                    .order,
                                             },
                                         },
-                                        userId: ctx.session.user.id,
-                                        selected: true,
-                                    },
-                                ],
+                                        {
+                                            epoch: {
+                                                order: {
+                                                    gt: extendedAnalysis
+                                                        .experience.epoch.order,
+                                                },
+                                            },
+                                        },
+                                    ],
+                                },
                             },
                         });
 
@@ -484,7 +476,10 @@ export const getRouter = createTRPCRouter({
             )
             .query(async ({ ctx, input }) => {
                 const comparisonGoal = await ctx.db.goal.findUnique({
-                    where: { id: input.comparisonGoal.id },
+                    where: {
+                        id: input.comparisonGoal.id,
+                        userId: ctx.session.user.id,
+                    },
                 });
 
                 if (!comparisonGoal) {

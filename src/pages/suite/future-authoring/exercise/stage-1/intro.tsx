@@ -63,12 +63,7 @@ export default function FutureAuthoringIntro() {
                     </p>
                     <p>
                         This exercise is meant to benefit YOU personally.
-                        Everything you write will remain accessible only to you
-                        and those you designate as recipients. The report you
-                        produce will summarize your personal goals and
-                        strategies. You and your recipients, if any, will be
-                        emailed a copy of this report shortly after you complete
-                        the exercise.
+                        Everything you write will remain accessible only to you. The report you produce will summarize your personal goals and strategies.
                     </p>
                     <p>
                         During some sections, you will be asked to write for

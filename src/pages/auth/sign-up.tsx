@@ -22,18 +22,19 @@ const SignUpPage: NextPage = () => {
         confirmPass: "",
     });
 
-    const { data: alreadyPresentEmail } = api.user.checkExists.byEmail.useQuery(
-        {
-            email: credentials.email,
-        },
-    );
-
-    const { mutate: createUser, status } = api.user.create.useMutation({
+    const { mutateAsync: createUser } = api.user.create.useMutation({
         onMutate: () => {
             toast.loading("Creating account...", { id: "create-user-toast" });
         },
         onSuccess: () => {
             toast.success("Account created!", { id: "create-user-toast" });
+        },
+        onError: (e) => {
+            const message =
+                e.data?.zodError?.fieldErrors.password?.[0] ??
+                e.data?.zodError?.fieldErrors.email?.[0] ??
+                e.message;
+            toast.error(message, { id: "create-user-toast" });
         },
     });
 
@@ -44,8 +45,7 @@ const SignUpPage: NextPage = () => {
                     <h1>Sign Up</h1>
 
                     <p>
-                        Please enter your username and password. Click here if
-                        you have forgotten your username or your password.
+                        Please enter your email and password.
                     </p>
 
                     <form
@@ -119,17 +119,14 @@ const SignUpPage: NextPage = () => {
                                     return;
                                 }
 
-                                if (alreadyPresentEmail?.exists) {
-                                    toast.error(
-                                        "An account with that email already exists!",
-                                    );
-                                    return;
+                                try {
+                                    await createUser({
+                                        email: credentials.email,
+                                        password: credentials.password,
+                                    });
+                                } catch {
+                                    return; // onError has said why
                                 }
-
-                                createUser({
-                                    email: credentials.email,
-                                    password: credentials.password,
-                                });
 
                                 const res = await signIn("credentials", {
                                     email: credentials.email,
@@ -148,7 +145,7 @@ const SignUpPage: NextPage = () => {
                                 }
                             }}
                         >
-                            Sign in
+                            Sign up
                         </Button>
                     </form>
                 </section>

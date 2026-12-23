@@ -1,19 +1,5 @@
-import { TRPCError } from "@trpc/server";
-import { z } from "zod";
-
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
-import {
-    futureAuthoringWordCount,
-    pastAuthoringWordCount,
-    wordCount,
-} from "~/utils/authoring";
-import { createCaller } from "../root";
-
-export const GetSuiteSchema = z.object({ suiteId: z.string() });
-export type GetSuiteOpts = z.infer<typeof GetSuiteSchema>;
-
-export const UpdateSuiteSchema = z.object({});
-export type UpdateSuiteOpts = z.infer<typeof UpdateSuiteSchema>;
+import { wordCount } from "~/utils/authoring";
 
 export const suiteRouter = createTRPCRouter({
     wordCounts: {
@@ -41,63 +27,39 @@ export const suiteRouter = createTRPCRouter({
                 },
             });
 
-            if (!futureAuthoring) {
-                throw new TRPCError({ code: "NOT_FOUND" });
-            }
+            const futureTexts = [
+                futureAuthoring?.careerLife,
+                futureAuthoring?.familyLife,
+                futureAuthoring?.idealFuture,
+                futureAuthoring?.improveYourHabits,
+                futureAuthoring?.leisureLife,
+                futureAuthoring?.oneThingYouCouldDoBetter,
+                futureAuthoring?.qualitiesYouAdmire,
+                futureAuthoring?.socialLife,
+                futureAuthoring?.thingsToLearnAbout,
+                futureAuthoring?.worstFuture,
+                ...goals.flatMap((goal) => [
+                    goal.description,
+                    goal.impactAnalysis,
+                    goal.motiveAnalysis,
+                    goal.obstacleAnalysis,
+                    goal.strategicAnalysis,
+                ]),
+            ];
+
+            const pastTexts = epochs.flatMap((epoch) =>
+                epoch.experiences.flatMap((experience) => [
+                    experience.description,
+                    experience.basicAnalysis,
+                    experience.extendedAnalysis?.effectAnalysis,
+                    experience.extendedAnalysis?.eventAnalysis,
+                ]),
+            );
 
             return {
-                futureAuthoring: {
-                    wordCount: wordCount(
-                        futureAuthoring.careerLife,
-                        futureAuthoring.familyLife,
-                        futureAuthoring.idealFuture,
-                        futureAuthoring.improveYourHabits,
-                        futureAuthoring.leisureLife,
-                        futureAuthoring.oneThingYouCouldDoBetter,
-                        futureAuthoring.qualitiesYouAdmire,
-                        futureAuthoring.socialLife,
-                        futureAuthoring.thingsToLearnAbout,
-                        futureAuthoring.worstFuture,
-                        ...goals
-                            .map((goal): string[] => {
-                                return [
-                                    goal.description,
-                                    goal.impactAnalysis,
-                                    goal.motiveAnalysis,
-                                    goal.obstacleAnalysis,
-                                    goal.strategicAnalysis,
-                                ];
-                            })
-                            .reduce((a, b): string[] => a.concat(b)),
-                    ),
-                },
-                pastAuthoring: {
-                    wordCount: epochs
-                        .map((epoch): number => {
-                            return (
-                                epoch?.experiences
-                                    .map((experience) =>
-                                        wordCount(
-                                            experience?.description,
-                                            experience?.basicAnalysis,
-                                            experience?.extendedAnalysis
-                                                ?.effectAnalysis,
-                                            experience?.extendedAnalysis
-                                                ?.eventAnalysis,
-                                        ),
-                                    )
-                                    .reduce((a, b) => a + b) ?? 0
-                            );
-                        })
-                        .reduce((a, b): number => a + b),
-                },
+                futureAuthoring: { wordCount: wordCount(...futureTexts) },
+                pastAuthoring: { wordCount: wordCount(...pastTexts) },
             };
         }),
     },
-
-    update: protectedProcedure
-        .input(UpdateSuiteSchema)
-        .mutation(async ({ ctx, input }) => {
-            return;
-        }),
 });

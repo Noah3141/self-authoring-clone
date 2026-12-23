@@ -1,11 +1,13 @@
+import { Prisma } from "@prisma/client";
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import crypto from "crypto";
 
 import {
     createTRPCRouter,
     protectedProcedure,
     publicProcedure,
 } from "~/server/api/trpc";
+import { hashPassword } from "~/server/password";
 
 export const userRouter = createTRPCRouter({
     epochs: {
@@ -16,75 +18,48 @@ export const userRouter = createTRPCRouter({
                 },
             });
         }),
-
-        allWith: {},
-    },
-
-    checkExists: {
-        byEmail: publicProcedure
-            .input(z.object({ email: z.string() }))
-            .query(async ({ ctx, input }) => {
-                return {
-                    exists: !!(await ctx.db.user.findUnique({
-                        where: {
-                            email: input.email,
-                        },
-                    })),
-                };
-            }),
-    },
-
-    get: {
-        byId: protectedProcedure
-            .input(z.object({ userId: z.string() }))
-            .query(async ({ ctx, input }) => {
-                return await ctx.db.user.findUnique({
-                    where: {
-                        id: input.userId,
-                    },
-                });
-            }),
-        byEmail: publicProcedure
-            .input(z.object({ email: z.string() }))
-            .query(async ({ ctx, input }) => {
-                return await ctx.db.user.findUnique({
-                    where: {
-                        email: input.email,
-                    },
-                });
-            }),
     },
 
     create: publicProcedure
-        .input(z.object({ email: z.string(), password: z.string() }))
+        .input(
+            z.object({
+                email: z.string().email("Please enter a valid email address."),
+                password: z
+                    .string()
+                    .min(8, "Passwords need at least 8 characters.")
+                    .max(200),
+            }),
+        )
         .mutation(async ({ ctx, input }) => {
-            const encryptedPassword = crypto
-                .createHash("sha256")
-                .update(input.password, "utf8")
-                .digest("base64");
+            const email = input.email.toLowerCase();
 
-            const role = ["noah3141@gmail.com"].includes(
-                input.email.toLowerCase(),
-            )
+            const role = ["noah3141@gmail.com"].includes(email)
                 ? "admin"
                 : "user";
 
-            await ctx.db.user.create({
-                data: {
-                    email: input.email.toLowerCase(),
-                    password: encryptedPassword,
-                    role,
-                },
-            });
+            try {
+                await ctx.db.user.create({
+                    data: {
+                        email,
+                        password: await hashPassword(input.password),
+                        role,
+                    },
+                });
+            } catch (e) {
+                if (
+                    e instanceof Prisma.PrismaClientKnownRequestError &&
+                    e.code === "P2002"
+                ) {
+                    throw new TRPCError({
+                        code: "CONFLICT",
+                        message: "An account with that email already exists!",
+                    });
+                }
+                throw e;
+            }
 
             return {
                 created: true,
             };
-        }),
-
-    update: protectedProcedure
-        .input(z.object({}))
-        .mutation(async ({ ctx, input }) => {
-            return;
         }),
 });

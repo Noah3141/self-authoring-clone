@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
+import { assertOwnsEpoch } from "~/server/api/ownership";
+import { protectedProcedure } from "~/server/api/trpc";
 
 export const orCreateRouter = {
     epochs: {
@@ -19,6 +20,7 @@ export const orCreateRouter = {
                         userId: ctx.session.user.id,
                         // DB default for title
                     })),
+                    skipDuplicates: true,
                 });
 
                 const createdEpochs = await ctx.db.epoch.findMany({
@@ -37,6 +39,12 @@ export const orCreateRouter = {
         forEpochId: protectedProcedure
             .input(z.object({ epochId: z.string() }))
             .query(async ({ ctx, input }) => {
+                await assertOwnsEpoch(
+                    ctx.db,
+                    input.epochId,
+                    ctx.session.user.id,
+                );
+
                 const experiences = await ctx.db.experience.findMany({
                     where: {
                         userId: ctx.session.user.id,

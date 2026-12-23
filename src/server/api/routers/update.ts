@@ -16,6 +16,16 @@ export const updateRouter = createTRPCRouter({
                 }),
             )
             .mutation(async ({ ctx, input }) => {
+                const owned = await ctx.db.experience.count({
+                    where: {
+                        id: { in: Object.keys(input.selected) },
+                        userId: ctx.session.user.id,
+                    },
+                });
+                if (owned !== Object.keys(input.selected).length) {
+                    throw new TRPCError({ code: "NOT_FOUND" });
+                }
+
                 const extantAnalyses = await ctx.db.extendedAnalysis.findMany({
                     where: { userId: ctx.session.user.id },
                 });
@@ -192,7 +202,7 @@ export const updateRouter = createTRPCRouter({
                 }
 
                 await ctx.db.epoch.update({
-                    where: { id: input.epochId },
+                    where: { id: input.epochId, userId: ctx.session.user.id },
                     data: { title: input.title },
                 });
             }),
@@ -223,7 +233,10 @@ export const updateRouter = createTRPCRouter({
                 }
 
                 await ctx.db.experience.update({
-                    where: { id: input.experienceId },
+                    where: {
+                        id: input.experienceId,
+                        userId: ctx.session.user.id,
+                    },
                     data: { title: input.title },
                 });
             }),

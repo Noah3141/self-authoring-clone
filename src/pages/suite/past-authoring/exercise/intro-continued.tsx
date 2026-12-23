@@ -48,8 +48,7 @@ export default function IntroContinued() {
                     </p>
                     <p>
                         After you have completed the exercise, you will be taken
-                        to a Summary page. You can use that page to email
-                        yourself a copy of your writing.
+                        to a Summary page. You can review your writing there.
                     </p>
                     <p>
                         Before proceeding with the writing, you will be asked to

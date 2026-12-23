@@ -1,5 +1,6 @@
+import { useAutosave } from "~/hooks/useAutosave";
 import classNames from "classnames";
-import { type InputHTMLAttributes, type FC, useEffect } from "react";
+import { type InputHTMLAttributes, type FC } from "react";
 
 import styles from "./index.module.css";
 import LoadingSpinner from "~/components/Icons/Theme/LoadingIcon";
@@ -34,12 +35,7 @@ const TextInput: FC<TextInputProps> = ({
     ...props
 }) => {
     const id = useId("text_input");
-    useEffect(() => {
-        const typingTimer: NodeJS.Timeout = setTimeout(onFinishedTyping, 1000);
-        return () => {
-            clearTimeout(typingTimer);
-        };
-    }, [value]);
+    useAutosave(value, onFinishedTyping);
 
     return (
         <div className={classNames(styles.container, className)}>

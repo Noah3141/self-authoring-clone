@@ -25,8 +25,7 @@ const SignInPage = () => {
                     <h1>Log on</h1>
 
                     <p>
-                        Please enter your username and password. Click here if
-                        you have forgotten your username or your password.
+                        Please enter your email and password.
                     </p>
 
                     <form

@@ -6,8 +6,7 @@ generator client {
 }
 
 datasource db {
-    provider = "mysql"
-    // NOTE: When using mysql or sqlserver, uncomment the @db.Text annotations in model Account below
+    provider = "postgresql"
     // Further reading:
     // https://next-auth.js.org/adapters/prisma#create-the-prisma-schema
     // https://www.prisma.io/docs/reference/api-reference/prisma-schema-reference#string
@@ -74,9 +73,11 @@ model Epoch {
     id          String       @id @default(cuid())
     user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
     userId      String
-    order       Int          @unique // @default(autoincrement())
+    order       Int
     title       String       @default("")
     experiences Experience[]
+
+    @@unique([userId, order])
 }
 
 model Experience {

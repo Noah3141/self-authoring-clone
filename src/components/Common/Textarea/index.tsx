@@ -1,6 +1,6 @@
+import { useAutosave } from "~/hooks/useAutosave";
 import classNames from "classnames";
 import {
-    useEffect,
     useState,
     type FC,
     type TextareaHTMLAttributes,
@@ -47,12 +47,7 @@ const Textarea: FC<TextareaProps> = ({
     const [wordCount, setWordCount] = useState(wordsIn(value));
 
     const id = useId("textarea_input");
-    useEffect(() => {
-        const typingTimer: NodeJS.Timeout = setTimeout(onFinishedTyping, 1000);
-        return () => {
-            clearTimeout(typingTimer);
-        };
-    }, [value]);
+    useAutosave(value, onFinishedTyping);
 
     return (
         <div className="relative block w-full">

@@ -45,12 +45,7 @@ const Footer: FC<FooterProps> = ({}) => {
                 )}
             </div>
             {!!session.data && (
-                <Link
-                    className="font-bold hover:text-primary-500"
-                    href={`/auth/change-password`}
-                >
-                    {session.data.user.email}
-                </Link>
+                <span className="font-bold">{session.data.user.email}</span>
             )}
         </footer>
     );

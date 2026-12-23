@@ -48,8 +48,7 @@ export default function FutureAuthoringIntro3() {
                     </p>
                     <p>
                         After you have completed the exercise, you will be taken
-                        to a Summary page. You can use that page to email
-                        yourself a copy of your writing.
+                        to a Summary page. You can review your writing there.
                     </p>
 
                     <div className="mt-auto flex w-full flex-row justify-between">

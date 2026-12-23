@@ -33,7 +33,7 @@ const PastAuthoringPage = () => {
 
                     <p>
                         {`You can delete all the text/information that you've
-                        already entered for this exercise, by clicking here.`}
+                        already entered for this exercise from the sidebar menu.`}
                     </p>
 
                     <Link href={`/suite/past-authoring/exercise/intro`}>
