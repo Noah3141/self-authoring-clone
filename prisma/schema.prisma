@@ -58,6 +58,8 @@ model User {
     accounts      Account[]
     sessions      Session[]
     role          String    @default("user")
+    // Raised on a password change, which signs out every earlier session
+    sessionVersion Int      @default(0)
 
     epochs           Epoch[]
     experiences      Experience[]

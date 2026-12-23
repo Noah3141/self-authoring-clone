@@ -33,6 +33,7 @@ declare module "next-auth" {
 
     interface User {
         role: string;
+        sessionVersion: number;
     }
 }
 declare module "next-auth/jwt" {
@@ -41,6 +42,7 @@ declare module "next-auth/jwt" {
             id: string;
             role: string; //todo THIS CAN BE UPDATED TO ENUM ONCE WE GO BEYOND SQLITE
         };
+        sessionVersion?: number;
     }
 }
 
@@ -59,7 +61,7 @@ export const authOptions: NextAuthOptions = {
         strategy: "jwt",
     },
     callbacks: {
-        jwt: ({ token, user }) => {
+        jwt: async ({ token, user }) => {
             if (user) {
                 // user is undefined on useSession() calls, but defined on initial sign in,
                 // So, we persist past the initial sign in by passing data in only if user is undefined
@@ -68,6 +70,20 @@ export const authOptions: NextAuthOptions = {
                     id: user.id,
                     role: user.role,
                 };
+                token.sessionVersion = user.sessionVersion;
+            } else {
+                const current = await db.user.findUnique({
+                    where: { id: token.user.id },
+                    select: { sessionVersion: true },
+                });
+
+                // Throwing makes NextAuth treat the request as signed out
+                if (
+                    !current ||
+                    current.sessionVersion !== (token.sessionVersion ?? 0)
+                ) {
+                    throw new Error("Session is no longer valid");
+                }
             }
 
             return token;

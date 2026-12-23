@@ -7,7 +7,12 @@ import {
     protectedProcedure,
     publicProcedure,
 } from "~/server/api/trpc";
-import { hashPassword } from "~/server/password";
+import { hashPassword, verifyPassword } from "~/server/password";
+
+const newPassword = z
+    .string()
+    .min(8, "Passwords need at least 8 characters.")
+    .max(200);
 
 export const userRouter = createTRPCRouter({
     epochs: {
@@ -24,10 +29,7 @@ export const userRouter = createTRPCRouter({
         .input(
             z.object({
                 email: z.string().email("Please enter a valid email address."),
-                password: z
-                    .string()
-                    .min(8, "Passwords need at least 8 characters.")
-                    .max(200),
+                password: newPassword,
             }),
         )
         .mutation(async ({ ctx, input }) => {
@@ -61,5 +63,33 @@ export const userRouter = createTRPCRouter({
             return {
                 created: true,
             };
+        }),
+
+    changePassword: protectedProcedure
+        .input(z.object({ currentPassword: z.string().max(200), newPassword }))
+        .mutation(async ({ ctx, input }) => {
+            const user = await ctx.db.user.findUnique({
+                where: { id: ctx.session.user.id },
+            });
+
+            if (
+                !user ||
+                !(await verifyPassword(input.currentPassword, user.password))
+            ) {
+                throw new TRPCError({
+                    code: "BAD_REQUEST",
+                    message: "Your current password is not right.",
+                });
+            }
+
+            await ctx.db.user.update({
+                where: { id: user.id },
+                data: {
+                    password: await hashPassword(input.newPassword),
+                    sessionVersion: { increment: 1 },
+                },
+            });
+
+            return { changed: true };
         }),
 });
